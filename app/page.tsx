@@ -3,43 +3,20 @@
 import { useEffect, useState } from "react";
 import { createClient, SupabaseClient, User } from "@supabase/supabase-js";
 
-function FalconShieldLogo({ size = 42 }: { size?: number }) {
+function FalconShieldLogo({ size = 44 }: { size?: number }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-      <svg width={size} height={size} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path
-          d="M50 5 L88 22 C88 55 70 82 50 95 C30 82 12 55 12 22 L50 5 Z"
-          fill="#0B172A"
-          stroke="#F97316"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M50 14 L78 28 C78 51 64 74 50 85 C36 74 22 51 22 28 L50 14 Z"
-          fill="#1E293B"
-        />
-        <path
-          d="M30 35 C42 22 55 45 75 35 C78 33 80 30 75 33 C68 38 60 30 50 42 C40 54 32 45 26 55 C22 61 24 67 30 65 C42 62 48 50 55 58 C62 66 54 75 48 78 C42 81 35 78 30 72"
-          stroke="#F97316"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        <path
-          d="M35 48 C42 40 48 52 58 48 C68 44 72 50 68 55 C62 61 55 58 48 65 C41 72 38 64 35 58"
-          stroke="#38BDF8"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        <path
-          d="M68 36 C72 37 75 39 78 37 C79 36 78 38 76 40 C73 43 68 42 66 40 L68 36 Z"
-          fill="#F97316"
-        />
-      </svg>
-    </div>
+    <img
+      src="/logo.png"
+      alt="ShieldFlow Gulf Logo"
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        objectFit: "cover",
+        borderRadius: "8px",
+        flexShrink: 0,
+        border: "1px solid rgba(249, 115, 22, 0.4)",
+      }}
+    />
   );
 }
 
@@ -192,7 +169,7 @@ export default function HomePage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <FalconShieldLogo size={24} />
+            <FalconShieldLogo size={26} />
             <div>
               <strong style={{ color: "#F97316" }}>{userCompany}</strong> ({userCountry}) •{" "}
               <span>{userName}</span> ({user.email})
@@ -252,7 +229,7 @@ export default function HomePage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
-          <FalconShieldLogo size={46} />
+          <FalconShieldLogo size={48} />
           <div>
             <h1 style={{ margin: 0, fontSize: "18px", color: "#0B172A" }}>ShieldFlow Gulf</h1>
             <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
