@@ -217,6 +217,20 @@
       { id: 'CHK-5', code: 'NFPA 92 - 4.5', label: 'Stairwell Pressurization Airflow & Damper Actuation', standard: 'NFPA 92', defaultCritical: true },
     ];
 
+    function FalconShieldLogo() {
+      return (
+        <div className="flex items-center justify-center shrink-0">
+          <svg width="42" height="42" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M50 5 L88 22 C88 55 70 82 50 95 C30 82 12 55 12 22 L50 5 Z" fill="#0B172A" stroke="#F97316" strokeWidth="4" strokeLinejoin="round"/>
+            <path d="M50 14 L78 28 C78 51 64 74 50 85 C36 74 22 51 22 28 L50 14 Z" fill="#1E293B"/>
+            <path d="M30 35 C42 22 55 45 75 35 C78 33 80 30 75 33 C68 38 60 30 50 42 C40 54 32 45 26 55 C22 61 24 67 30 65 C42 62 48 50 55 58 C62 66 54 75 48 78 C42 81 35 78 30 72" stroke="#F97316" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M35 48 C42 40 48 52 58 48 C68 44 72 50 68 55 C62 61 55 58 48 65 C41 72 38 64 35 58" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <path d="M68 36 C72 37 75 39 78 37 C79 36 78 38 76 40 C73 43 68 42 66 40 L68 36 Z" fill="#F97316"/>
+          </svg>
+        </div>
+      );
+    }
+
     function QRBox({ value }) {
       const ref = useRef(null);
       useEffect(() => {
@@ -509,18 +523,7 @@
           <header className="bg-navy text-white border-b border-slate-800 sticky top-0 z-30 no-print">
             <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center text-safetyOrange shrink-0">
-                  <svg width="42" height="42" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 5 L88 22 C88 55 70 82 50 95 C30 82 12 55 12 22 L50 5 Z" fill="#0B172A" stroke="#F97316" strokeWidth="4" strokeLinejoin="round"/>
-                    <path d="M50 14 L78 28 C78 51 64 74 50 85 C36 74 22 51 22 28 L50 14 Z" fill="#1E293B"/>
-                    <!-- Dynamic Flow & Falcon Armor Swoops -->
-                    <path d="M30 35 C42 22 55 45 75 35 C78 33 80 30 75 33 C68 38 60 30 50 42 C40 54 32 45 26 55 C22 61 24 67 30 65 C42 62 48 50 55 58 C62 66 54 75 48 78 C42 81 35 78 30 72" stroke="#F97316" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                    <!-- Inner Flow Accents -->
-                    <path d="M35 48 C42 40 48 52 58 48 C68 44 72 50 68 55 C62 61 55 58 48 65 C41 72 38 64 35 58" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                    <!-- Falcon Beak & Head Curve -->
-                    <path d="M68 36 C72 37 75 39 78 37 C79 36 78 38 76 40 C73 43 68 42 66 40 L68 36 Z" fill="#F97316"/>
-                  </svg>
-                </div>
+                <FalconShieldLogo />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-base tracking-tight">{org.name}</span>
