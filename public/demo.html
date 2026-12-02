@@ -35,6 +35,71 @@
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
+    const GCC_COUNTRY_DEFAULTS = {
+      UAE: { currency: 'AED', vatRate: 5, cdGrade: 'UAE Civil Defense Approved' },
+      KSA: { currency: 'SAR', vatRate: 15, cdGrade: 'Saudi Civil Defense / SBC 801' },
+      QAT: { currency: 'QAR', vatRate: 0, cdGrade: 'Qatar QCDD Approved' },
+      KWT: { currency: 'KWD', vatRate: 0, cdGrade: 'Kuwait Fire Force (KFF)' },
+      OMN: { currency: 'OMR', vatRate: 5, cdGrade: 'Oman PACDA Approved' },
+      BHR: { currency: 'BHD', vatRate: 10, cdGrade: 'Bahrain Civil Defense' },
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const loggedInCompany = urlParams.get('company');
+    const loggedInCountry = (urlParams.get('country') || 'UAE').toUpperCase();
+    const loggedInCity = urlParams.get('city') || loggedInCountry;
+    const loggedInLicense = urlParams.get('license') || 'REG-ACTIVE';
+    const loggedInUser = urlParams.get('user') || '';
+
+    const userCountryConfig = GCC_COUNTRY_DEFAULTS[loggedInCountry] || GCC_COUNTRY_DEFAULTS.UAE;
+
+    const INITIAL_ORGS = [
+      ...(loggedInCompany
+        ? [
+            {
+              id: 'user-org',
+              name: loggedInCompany,
+              tradeLicense: loggedInLicense,
+              cdGrade: userCountryConfig.cdGrade,
+              country: loggedInCountry,
+              city: loggedInCity,
+              currency: userCountryConfig.currency,
+              vatRate: userCountryConfig.vatRate,
+            },
+          ]
+        : []),
+      {
+        id: 'org-1',
+        name: 'Al-Burooj Fire & MEP Contracting LLC (Sample)',
+        tradeLicense: 'DED-884120',
+        cdGrade: 'UAE Civil Defense Grade A',
+        country: 'UAE',
+        city: 'Dubai',
+        currency: 'AED',
+        vatRate: 5,
+      },
+      {
+        id: 'org-2',
+        name: 'Najd Industrial Safety & Fire Systems (Sample)',
+        tradeLicense: 'CR-1010928374',
+        cdGrade: 'Saudi Civil Defense / SBC 801',
+        country: 'KSA',
+        city: 'Riyadh',
+        currency: 'SAR',
+        vatRate: 15,
+      },
+      {
+        id: 'org-3',
+        name: 'Lusail Life Safety & Engineering W.L.L. (Sample)',
+        tradeLicense: 'QCR-149201',
+        cdGrade: 'Qatar QCDD Approved',
+        country: 'QAT',
+        city: 'Doha',
+        currency: 'QAR',
+        vatRate: 0,
+      }
+    ];
+
     const TRANSLATIONS = {
       en: {
         brand: 'ShieldFlow Gulf',
@@ -48,7 +113,6 @@
         activeSites: 'Active Sites',
         registeredAssets: 'Registered Assets',
         openDeficiencies: 'Open Deficiencies',
-        amcRenewals: 'AMC Renewals (30-90d)',
         contractedMrr: 'Contracted AMC MRR',
         exportPdf: 'Print / Save PDF',
         rtlBtn: 'العربية (RTL)',
@@ -65,45 +129,11 @@
         activeSites: 'المواقع النشطة',
         registeredAssets: 'الأصول المسجلة',
         openDeficiencies: 'الملاحظات المفتوحة',
-        amcRenewals: 'تجديد العقود (30-90 يوم)',
         contractedMrr: 'الإيراد الشهري للعقود',
         exportPdf: 'طباعة / حفظ PDF',
         rtlBtn: 'English (LTR)',
       }
     };
-
-    const INITIAL_ORGS = [
-      {
-        id: 'org-1',
-        name: 'Al-Burooj Fire & MEP Contracting LLC',
-        tradeLicense: 'DED-884120',
-        cdGrade: 'UAE Civil Defense Grade A',
-        country: 'UAE',
-        city: 'Dubai',
-        currency: 'AED',
-        vatRate: 5,
-      },
-      {
-        id: 'org-2',
-        name: 'Najd Industrial Safety & Fire Systems',
-        tradeLicense: 'CR-1010928374',
-        cdGrade: 'Saudi Civil Defense / SBC 801',
-        country: 'KSA',
-        city: 'Riyadh',
-        currency: 'SAR',
-        vatRate: 15,
-      },
-      {
-        id: 'org-3',
-        name: 'Lusail Life Safety & Engineering W.L.L.',
-        tradeLicense: 'QCR-149201',
-        cdGrade: 'Qatar QCDD Approved',
-        country: 'QAT',
-        city: 'Doha',
-        currency: 'QAR',
-        vatRate: 0,
-      }
-    ];
 
     const INITIAL_ASSETS = [
       { id: 'AST-001', tag: 'FP-MAIN-01', site: 'Marina Horizon Tower', category: 'Electric Fire Pump', zone: 'Basement B2 Pump Room', standard: 'NFPA 25', nextDue: '2026-12-18', status: 'Operational' },
@@ -150,7 +180,7 @@
         site: 'Al Quoz Logistics Hub',
         refQuotation: 'AMC-202',
         subtotal: 6200,
-        vatPercent: 5,
+        vatPercent: userCountryConfig.vatRate,
         paidAmount: 6200,
         dueDate: '2026-11-30',
         status: 'Paid',
@@ -161,7 +191,7 @@
         site: 'Riyadh Logistics Park',
         refQuotation: 'AMC-203',
         subtotal: 12000,
-        vatPercent: 15,
+        vatPercent: userCountryConfig.vatRate,
         paidAmount: 5000,
         dueDate: '2026-12-15',
         status: 'Partially Paid',
@@ -172,7 +202,7 @@
         site: 'Marina Horizon Tower',
         refQuotation: 'AMC-201',
         subtotal: 9250,
-        vatPercent: 5,
+        vatPercent: userCountryConfig.vatRate,
         paidAmount: 0,
         dueDate: '2026-11-20',
         status: 'Overdue',
@@ -275,7 +305,7 @@
     function App() {
       const [lang, setLang] = useState('en');
       const [tab, setTab] = useState('dashboard');
-      const [orgId, setOrgId] = useState('org-1');
+      const [orgId, setOrgId] = useState(INITIAL_ORGS[0].id);
       const [unitSystem, setUnitSystem] = useState('metric');
       const [renewalFilter, setRenewalFilter] = useState('all');
 
@@ -483,13 +513,18 @@
                   SF
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-base tracking-tight">{t.brand}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-orange-300 border border-slate-700">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-base tracking-tight">{org.name}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40 font-semibold">
+                      {org.city}, {org.country} • {org.currency} (VAT {org.vatRate}%)
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
                       {org.cdGrade}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300">{t.tagline}</p>
+                  <p className="text-xs text-slate-300">
+                    {t.brand} — {t.tagline}
+                  </p>
                 </div>
               </div>
 
@@ -556,7 +591,7 @@
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs text-slate-500">{t.activeSites}</p>
                 <p className="text-2xl font-bold text-navy mt-1">14</p>
-                <p className="text-[11px] text-emerald-600 mt-1">100% GCC Mapped</p>
+                <p className="text-[11px] text-emerald-600 mt-1">{org.country} Mapped</p>
               </div>
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs text-slate-500">{t.registeredAssets}</p>
@@ -995,9 +1030,9 @@
                 <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-5 no-print">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div>
-                      <h2 className="font-bold text-navy text-base">AMC Quotations & Invoices</h2>
+                      <h2 className="font-bold text-navy text-base">AMC Quotations & Invoices ({org.name})</h2>
                       <p className="text-xs text-slate-500">
-                        Create AMC quotations, convert accepted quotes to VAT invoices, and track payments.
+                        Create AMC quotations, convert accepted quotes to {org.country} VAT ({org.vatRate}%) invoices, and track payments.
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -1225,7 +1260,7 @@
                           {selectedDocForPrint.data.id} — {selectedDocForPrint.data.client}
                         </h3>
                         <p className="text-xs text-slate-500">
-                          {org.name} • License: {org.tradeLicense} • Site: {selectedDocForPrint.data.site}
+                          {org.name} ({org.city}, {org.country}) • License: {org.tradeLicense} • Site: {selectedDocForPrint.data.site}
                         </p>
                       </div>
                       <button
@@ -1271,6 +1306,7 @@
                     <h2 className="text-xl font-bold text-navy mt-1">{org.name}</h2>
                     <p className="text-xs text-slate-600">
                       License: {org.tradeLicense} • {org.cdGrade} • {org.city}, {org.country}
+                      {loggedInUser ? ` • Lead Engineer: ${loggedInUser}` : ''}
                     </p>
                   </div>
                   <div className="text-end">
@@ -1310,7 +1346,7 @@
                 </div>
 
                 <p className="text-[11px] text-slate-500 border-t border-slate-100 pt-3">
-                  Note: Contractor compliance report generated by ShieldFlow Gulf. Not an official government-issued certificate.
+                  Note: Contractor compliance report generated by ShieldFlow Gulf for {org.name} ({org.country}). Not an official government-issued certificate.
                 </p>
               </div>
             )}
