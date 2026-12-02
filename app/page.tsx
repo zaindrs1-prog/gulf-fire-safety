@@ -11,6 +11,9 @@ export default function HomePage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [country, setCountry] = useState("UAE");
+  const [city, setCity] = useState("Dubai");
+  const [tradeLicense, setTradeLicense] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -59,6 +62,9 @@ export default function HomePage() {
             data: {
               full_name: fullName.trim(),
               company_name: companyName.trim(),
+              country,
+              city: city.trim() || country,
+              trade_license: tradeLicense.trim() || "PENDING-REG",
             },
           },
         });
@@ -111,8 +117,23 @@ export default function HomePage() {
     );
   }
 
-  // Logged-in view: Top user bar + Full ShieldFlow Gulf App
   if (user) {
+    const meta = user.user_metadata || {};
+    const userCompany = meta.company_name || "My Fire & MEP Company";
+    const userCountry = meta.country || "UAE";
+    const userCity = meta.city || "Dubai";
+    const userLicense = meta.trade_license || "REG-ACTIVE";
+    const userName = meta.full_name || user.email || "User";
+
+    const params = new URLSearchParams({
+      company: userCompany,
+      country: userCountry,
+      city: userCity,
+      license: userLicense,
+      user: userName,
+      email: user.email || "",
+    });
+
     return (
       <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
         <div
@@ -121,16 +142,18 @@ export default function HomePage() {
             color: "#ffffff",
             padding: "8px 16px",
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: "8px",
             fontSize: "12px",
             fontFamily: "sans-serif",
             borderBottom: "1px solid #1e293b",
           }}
         >
           <div>
-            <strong style={{ color: "#F97316" }}>ShieldFlow Gulf</strong> • Logged in as{" "}
-            <span>{user.email}</span>
+            <strong style={{ color: "#F97316" }}>{userCompany}</strong> ({userCountry}) •{" "}
+            <span>{userName}</span> ({user.email})
           </div>
           <button
             onClick={handleLogout}
@@ -150,7 +173,7 @@ export default function HomePage() {
         </div>
 
         <iframe
-          src="/demo.html"
+          src={`/demo.html?${params.toString()}`}
           title="ShieldFlow Gulf"
           style={{
             flex: 1,
@@ -163,7 +186,6 @@ export default function HomePage() {
     );
   }
 
-  // Auth Screen: Instant Sign Up & Login
   return (
     <div
       style={{
@@ -179,7 +201,7 @@ export default function HomePage() {
       <div
         style={{
           width: "100%",
-          maxWidth: "420px",
+          maxWidth: "440px",
           backgroundColor: "#ffffff",
           borderRadius: "14px",
           padding: "28px",
@@ -210,7 +232,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Toggle Login / Sign Up */}
         <div
           style={{
             display: "grid",
@@ -282,7 +303,7 @@ export default function HomePage() {
             <>
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
-                  Full Name
+                  Full Name *
                 </label>
                 <input
                   type="text"
@@ -303,7 +324,7 @@ export default function HomePage() {
 
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
-                  Company Name
+                  Company Name *
                 </label>
                 <input
                   type="text"
@@ -321,12 +342,81 @@ export default function HomePage() {
                   }}
                 />
               </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <div>
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
+                    Country *
+                  </label>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    <option value="UAE">UAE (United Arab Emirates)</option>
+                    <option value="KSA">KSA (Saudi Arabia)</option>
+                    <option value="QAT">Qatar</option>
+                    <option value="KWT">Kuwait</option>
+                    <option value="OMN">Oman</option>
+                    <option value="BHR">Bahrain</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
+                    City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Dubai / Riyadh / Doha"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
+                  Trade License / CR No. (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. DED-884120"
+                  value={tradeLicense}
+                  onChange={(e) => setTradeLicense(e.target.value)}
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    fontSize: "14px",
+                  }}
+                />
+              </div>
             </>
           )}
 
           <div>
             <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
-              Work Email
+              Work Email *
             </label>
             <input
               type="email"
@@ -347,7 +437,7 @@ export default function HomePage() {
 
           <div>
             <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}>
-              Password (min 6 characters)
+              Password (min 6 characters) *
             </label>
             <input
               type="password"
