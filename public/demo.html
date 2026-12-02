@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShieldFlow Gulf — Fire Safety & MEP Compliance Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0B172A',
+            slateBrand: '#334155',
+            safetyOrange: '#F97316',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const TRANSLATIONS = {
+      en: {
+        brand: 'ShieldFlow Gulf',
+        tagline: 'Fire Safety. Engineering. Compliance. Simplified.',
+        dashboard: 'Dashboard & AMC Radar',
+        assets: 'Assets & QR Registry',
+        inspections: 'NFPA Field Inspection',
+        calculators: 'Engineering Calculators',
+        billing: 'AMC Quotations & Invoices',
+        report: 'Civil Defense Report',
+        activeSites: 'Active Sites',
+        registeredAssets: 'Registered Assets',
+        openDeficiencies: 'Open Deficiencies',
+        amcRenewals: 'AMC Renewals (30-90d)',
+        contractedMrr: 'Contracted AMC MRR',
+        exportPdf: 'Print / Save PDF',
+        rtlBtn: 'العربية (RTL)',
+      },
+      ar: {
+        brand: 'شيلد فلو الخليج',
+        tagline: 'السلامة من الحرائق • الهندسة الميكانيكية • الامتثال',
+        dashboard: 'لوحة التحكم وعقود الصيانة',
+        assets: 'سجل الأصول ورموز QR',
+        inspections: 'الفحص الميداني NFPA',
+        calculators: 'الحاسبات الهندسية',
+        billing: 'عروض الأسعار والفواتير',
+        report: 'تقرير الدفاع المدني',
+        activeSites: 'المواقع النشطة',
+        registeredAssets: 'الأصول المسجلة',
+        openDeficiencies: 'الملاحظات المفتوحة',
+        amcRenewals: 'تجديد العقود (30-90 يوم)',
+        contractedMrr: 'الإيراد الشهري للعقود',
+        exportPdf: 'طباعة / حفظ PDF',
+        rtlBtn: 'English (LTR)',
+      }
+    };
+
+    const INITIAL_ORGS = [
+      {
+        id: 'org-1',
+        name: 'Al-Burooj Fire & MEP Contracting LLC',
+        tradeLicense: 'DED-884120',
+        cdGrade: 'UAE Civil Defense Grade A',
+        country: 'UAE',
+        city: 'Dubai',
+        currency: 'AED',
+        vatRate: 5,
+      },
+      {
+        id: 'org-2',
+        name: 'Najd Industrial Safety & Fire Systems',
+        tradeLicense: 'CR-1010928374',
+        cdGrade: 'Saudi Civil Defense / SBC 801',
+        country: 'KSA',
+        city: 'Riyadh',
+        currency: 'SAR',
+        vatRate: 15,
+      },
+      {
+        id: 'org-3',
+        name: 'Lusail Life Safety & Engineering W.L.L.',
+        tradeLicense: 'QCR-149201',
+        cdGrade: 'Qatar QCDD Approved',
+        country: 'QAT',
+        city: 'Doha',
+        currency: 'QAR',
+        vatRate: 0,
+      }
+    ];
+
+    const INITIAL_ASSETS = [
+      { id: 'AST-001', tag: 'FP-MAIN-01', site: 'Marina Horizon Tower', category: 'Electric Fire Pump', zone: 'Basement B2 Pump Room', standard: 'NFPA 25', nextDue: '2026-12-18', status: 'Operational' },
+      { id: 'AST-002', tag: 'DP-MAIN-02', site: 'Marina Horizon Tower', category: 'Diesel Fire Pump', zone: 'Basement B2 Pump Room', standard: 'NFPA 25', nextDue: '2026-12-18', status: 'Deficiency Found' },
+      { id: 'AST-003', tag: 'EXT-L14-08', site: 'Al Quoz Logistics Hub', category: 'Portable Fire Extinguisher (6kg ABC)', zone: 'Level 14 Corridor', standard: 'NFPA 10', nextDue: '2026-12-28', status: 'Operational' },
+      { id: 'AST-004', tag: 'FACP-01', site: 'Riyadh Logistics Park', category: 'Fire Alarm Control Panel', zone: 'Security Control Room', standard: 'NFPA 72', nextDue: '2027-01-12', status: 'Operational' },
+      { id: 'AST-005', tag: 'SMK-STW-03', site: 'Doha Commercial Plaza', category: 'Stairwell Pressurization Fan', zone: 'Stairwell Core B Roof', standard: 'NFPA 92', nextDue: '2026-12-10', status: 'Critical' },
+    ];
+
+    const INITIAL_AMC = [
+      { id: 'AMC-201', client: 'Emaar Retail & Towers', site: 'Marina Horizon Tower', value: 18500, daysLeft: 19, stage: 'Renewal Due' },
+      { id: 'AMC-202', client: 'Gulf Cold Chain Co.', site: 'Al Quoz Logistics Hub', value: 12400, daysLeft: 44, stage: 'Quotation Sent' },
+      { id: 'AMC-203', client: 'Al-Khor Industrial Group', site: 'Riyadh Logistics Park', value: 24000, daysLeft: 76, stage: 'Active' },
+      { id: 'AMC-204', client: 'Pearl Commercial Properties', site: 'Doha Commercial Plaza', value: 15200, daysLeft: 11, stage: 'Negotiation' },
+    ];
+
+    const INITIAL_QUOTATIONS = [
+      {
+        id: 'QT-1042',
+        client: 'Emaar Retail & Towers',
+        site: 'Marina Horizon Tower',
+        type: 'AMC Renewal (Quarterly)',
+        subtotal: 18500,
+        discount: 500,
+        status: 'Sent',
+        validUntil: '2026-12-25',
+      },
+      {
+        id: 'QT-1043',
+        client: 'Pearl Commercial Properties',
+        site: 'Doha Commercial Plaza',
+        type: 'Rectification + AMC',
+        subtotal: 9800,
+        discount: 0,
+        status: 'Draft',
+        validUntil: '2026-12-20',
+      }
+    ];
+
+    const INITIAL_INVOICES = [
+      {
+        id: 'INV-501',
+        client: 'Gulf Cold Chain Co.',
+        site: 'Al Quoz Logistics Hub',
+        refQuotation: 'AMC-202',
+        subtotal: 6200,
+        vatPercent: 5,
+        paidAmount: 6200,
+        dueDate: '2026-11-30',
+        status: 'Paid',
+      },
+      {
+        id: 'INV-502',
+        client: 'Al-Khor Industrial Group',
+        site: 'Riyadh Logistics Park',
+        refQuotation: 'AMC-203',
+        subtotal: 12000,
+        vatPercent: 15,
+        paidAmount: 5000,
+        dueDate: '2026-12-15',
+        status: 'Partially Paid',
+      },
+      {
+        id: 'INV-503',
+        client: 'Emaar Retail & Towers',
+        site: 'Marina Horizon Tower',
+        refQuotation: 'AMC-201',
+        subtotal: 9250,
+        vatPercent: 5,
+        paidAmount: 0,
+        dueDate: '2026-11-20',
+        status: 'Overdue',
+      }
+    ];
+
+    const CHECKLIST_ITEMS = [
+      { id: 'CHK-1', code: 'NFPA 25 - 8.3', label: 'Electric Fire Pump Churn Pressure & Controller Auto-Start', standard: 'NFPA 25', defaultCritical: true },
+      { id: 'CHK-2', code: 'NFPA 25 - 8.2', label: 'Diesel Fire Pump Fuel Level (>=2/3 tank) & Battery Voltage', standard: 'NFPA 25', defaultCritical: true },
+      { id: 'CHK-3', code: 'NFPA 10 - 7.2', label: 'Portable Extinguisher Gauge Green Zone, Pin & Tamper Seal', standard: 'NFPA 10', defaultCritical: false },
+      { id: 'CHK-4', code: 'NFPA 72 - 14.4', label: 'FACP Primary/Secondary Power & Standby Battery Load Test', standard: 'NFPA 72', defaultCritical: true },
+      { id: 'CHK-5', code: 'NFPA 92 - 4.5', label: 'Stairwell Pressurization Airflow & Damper Actuation', standard: 'NFPA 92', defaultCritical: true },
+    ];
+
+    function QRBox({ value }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.QRCode) return;
+        ref.current.innerHTML = '';
+        new window.QRCode(ref.current, {
+          text: value,
+          width: 84,
+          height: 84,
+          colorDark: '#0B172A',
+          colorLight: '#ffffff',
+          correctLevel: window.QRCode.CorrectLevel.M,
+        });
+      }, [value]);
+      return <div ref={ref} className="inline-block p-1 bg-white rounded border border-slate-200" />;
+    }
+
+    function SignatureCanvas({ label, onSave }) {
+      const canvasRef = useRef(null);
+      const drawing = useRef(false);
+
+      const getPos = (e) => {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const start = (e) => {
+        drawing.current = true;
+        const ctx = canvasRef.current.getContext('2d');
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+
+      const move = (e) => {
+        if (!drawing.current) return;
+        e.preventDefault();
+        const ctx = canvasRef.current.getContext('2d');
+        const pos = getPos(e);
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0B172A';
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      };
+
+      const end = () => {
+        if (!drawing.current) return;
+        drawing.current = false;
+        if (onSave && canvasRef.current) {
+          onSave(canvasRef.current.toDataURL('image/png'));
+        }
+      };
+
+      const clear = () => {
+        const ctx = canvasRef.current.getContext('2d');
+        ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+        if (onSave) onSave('');
+      };
+
+      return (
+        <div className="border border-slate-300 rounded-lg p-3 bg-white">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-slate-700">{label}</span>
+            <button type="button" onClick={clear} className="text-xs text-red-600 hover:underline">Clear</button>
+          </div>
+          <canvas
+            ref={canvasRef}
+            width={320}
+            height={100}
+            onMouseDown={start}
+            onMouseMove={move}
+            onMouseUp={end}
+            onMouseLeave={end}
+            onTouchStart={start}
+            onTouchMove={move}
+            onTouchEnd={end}
+            className="w-full h-24 bg-slate-50 border border-dashed border-slate-300 rounded touch-none cursor-crosshair"
+          />
+        </div>
+      );
+    }
+
+    function App() {
+      const [lang, setLang] = useState('en');
+      const [tab, setTab] = useState('dashboard');
+      const [orgId, setOrgId] = useState('org-1');
+      const [unitSystem, setUnitSystem] = useState('metric');
+      const [renewalFilter, setRenewalFilter] = useState('all');
+
+      const [assets, setAssets] = useState(INITIAL_ASSETS);
+      const [newAsset, setNewAsset] = useState({
+        tag: '', site: 'Marina Horizon Tower', category: 'Electric Fire Pump', zone: 'Basement B1', standard: 'NFPA 25', nextDue: '2027-02-15'
+      });
+
+      const [responses, setResponses] = useState({
+        'CHK-1': 'Pass',
+        'CHK-2': 'Fail',
+        'CHK-3': 'Pass',
+        'CHK-4': 'Pass',
+        'CHK-5': 'Pass',
+      });
+      const [deficiencies, setDeficiencies] = useState([
+        { id: 'DEF-101', itemCode: 'NFPA 25 - 8.2', assetTag: 'DP-MAIN-02', severity: 'Critical', note: 'Diesel starter battery terminal corrosion & low electrolyte reading.', status: 'Open' }
+      ]);
+      const [inspectorSig, setInspectorSig] = useState('');
+      const [clientSig, setClientSig] = useState('');
+      const [reportStatus, setReportStatus] = useState('Draft');
+
+      const [billingSubTab, setBillingSubTab] = useState('quotations');
+      const [quotations, setQuotations] = useState(INITIAL_QUOTATIONS);
+      const [invoices, setInvoices] = useState(INITIAL_INVOICES);
+      const [newQuote, setNewQuote] = useState({
+        client: 'Emaar Retail & Towers',
+        site: 'Marina Horizon Tower',
+        type: 'AMC Quarterly Inspection & Maintenance',
+        subtotal: 15000,
+        discount: 0,
+        validUntil: '2026-12-31',
+      });
+      const [selectedDocForPrint, setSelectedDocForPrint] = useState(null);
+
+      const [calcTab, setCalcTab] = useState('pump');
+      const [flowInput, setFlowInput] = useState(1892.7);
+      const [staticHeadInput, setStaticHeadInput] = useState(35);
+      const [pipeLenInput, setPipeLenInput] = useState(120);
+      const [pipeDiaInput, setPipeDiaInput] = useState(150);
+      const [cFactor, setCFactor] = useState(120);
+      const [floorArea, setFloorArea] = useState(1800);
+      const [hazardClass, setHazardClass] = useState('Ordinary');
+      const [roomVol, setRoomVol] = useState(240);
+      const [agentType, setAgentType] = useState('FK-5-1-12');
+      const [doorCount, setDoorCount] = useState(4);
+      const [targetPa, setTargetPa] = useState(50);
+
+      const t = TRANSLATIONS[lang];
+      const org = INITIAL_ORGS.find((o) => o.id === orgId) || INITIAL_ORGS[0];
+
+      useEffect(() => {
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      }, [lang]);
+
+      const calcQuoteTotal = (q) => {
+        const discounted = Math.max(0, Number(q.subtotal || 0) - Number(q.discount || 0));
+        const vat = (discounted * org.vatRate) / 100;
+        return { discounted, vat, total: discounted + vat };
+      };
+
+      const calcInvoiceTotal = (inv) => {
+        const sub = Number(inv.subtotal || 0);
+        const vatRate = inv.vatPercent !== undefined ? inv.vatPercent : org.vatRate;
+        const vat = (sub * vatRate) / 100;
+        const total = sub + vat;
+        const balance = Math.max(0, total - Number(inv.paidAmount || 0));
+        return { vat, total, balance };
+      };
+
+      const handleCreateQuotation = (e) => {
+        e.preventDefault();
+        if (!newQuote.client.trim() || Number(newQuote.subtotal) <= 0) return;
+        const created = {
+          id: `QT-${Math.floor(1044 + Math.random() * 890)}`,
+          client: newQuote.client.trim(),
+          site: newQuote.site.trim() || 'Main Facility',
+          type: newQuote.type,
+          subtotal: Number(newQuote.subtotal),
+          discount: Number(newQuote.discount || 0),
+          status: 'Draft',
+          validUntil: newQuote.validUntil,
+        };
+        setQuotations([created, ...quotations]);
+        setNewQuote({ ...newQuote, subtotal: 15000, discount: 0 });
+      };
+
+      const handleConvertToInvoice = (quote) => {
+        const netSubtotal = Math.max(0, Number(quote.subtotal) - Number(quote.discount || 0));
+        const createdInv = {
+          id: `INV-${Math.floor(504 + Math.random() * 490)}`,
+          client: quote.client,
+          site: quote.site,
+          refQuotation: quote.id,
+          subtotal: netSubtotal,
+          vatPercent: org.vatRate,
+          paidAmount: 0,
+          dueDate: '2027-01-15',
+          status: 'Unpaid',
+        };
+        setInvoices([createdInv, ...invoices]);
+        setQuotations((prev) =>
+          prev.map((q) => (q.id === quote.id ? { ...q, status: 'Accepted' } : q))
+        );
+        setBillingSubTab('invoices');
+      };
+
+      const handleMarkInvoicePaid = (invId) => {
+        setInvoices((prev) =>
+          prev.map((inv) => {
+            if (inv.id !== invId) return inv;
+            const { total } = calcInvoiceTotal(inv);
+            return { ...inv, paidAmount: total, status: 'Paid' };
+          })
+        );
+      };
+
+      const handleAddAsset = (e) => {
+        e.preventDefault();
+        if (!newAsset.tag.trim()) return;
+        const created = {
+          id: `AST-00${assets.length + 1}`,
+          ...newAsset,
+          tag: newAsset.tag.toUpperCase(),
+          status: 'Operational',
+        };
+        setAssets([created, ...assets]);
+        setNewAsset({ ...newAsset, tag: '' });
+      };
+
+      const handleChecklistChange = (item, val) => {
+        setResponses((prev) => ({ ...prev, [item.id]: val }));
+        if (val === 'Fail') {
+          const exists = deficiencies.some((d) => d.itemCode === item.code);
+          if (!exists) {
+            setDeficiencies((prev) => [
+              {
+                id: `DEF-${Math.floor(102 + Math.random() * 890)}`,
+                itemCode: item.code,
+                assetTag: 'AUTO-TAGGED',
+                severity: item.defaultCritical ? 'Critical' : 'Major',
+                note: `Failed inspection item: ${item.label}`,
+                status: 'Open',
+              },
+              ...prev,
+            ]);
+          }
+        }
+      };
+
+      const isMetric = unitSystem === 'metric';
+      const flowM3s = isMetric ? flowInput / 60000 : flowInput * 0.0000630902;
+      const lenM = isMetric ? pipeLenInput : pipeLenInput * 0.3048;
+      const diaM = isMetric ? pipeDiaInput / 1000 : pipeDiaInput * 0.0254;
+      const staticM = isMetric ? staticHeadInput : staticHeadInput * 0.3048;
+
+      const frictionM = (10.67 * lenM * Math.pow(flowM3s, 1.852)) / (Math.pow(cFactor, 1.852) * Math.pow(diaM, 4.87));
+      const fittingAllowanceM = frictionM * 0.15;
+      const tdhM = staticM + frictionM + fittingAllowanceM;
+      const tdhBar = (tdhM * 9.789) / 100;
+
+      const displayLen = (m) => (isMetric ? `${m.toFixed(2)} m` : `${(m / 0.3048).toFixed(2)} ft`);
+      const displayPressure = () => (isMetric ? `${tdhBar.toFixed(2)} bar` : `${(tdhBar * 14.5038).toFixed(1)} PSI`);
+      const displayFlow = () => (isMetric ? `${(flowM3s * 60000).toFixed(1)} LPM` : `${(flowM3s / 0.0000630902).toFixed(0)} GPM`);
+
+      const areaM2 = isMetric ? floorArea : floorArea * 0.092903;
+      const maxCoveragePerUnit = hazardClass === 'Light' ? 278 : hazardClass === 'Ordinary' ? 1045 : 557;
+      const estExtinguishers = Math.max(1, Math.ceil(areaM2 / maxCoveragePerUnit));
+
+      const volM3 = isMetric ? roomVol : roomVol * 0.0283168;
+      const massFactor = agentType === 'FK-5-1-12' ? 0.58 : 0.79;
+      const estAgentKg = (volM3 * massFactor).toFixed(1);
+      const estAirflowCfm = Math.round(doorCount * 850 + targetPa * 18);
+
+      const filteredAmc = INITIAL_AMC.filter((c) => {
+        if (renewalFilter === '30') return c.daysLeft <= 30;
+        if (renewalFilter === '60') return c.daysLeft <= 60;
+        if (renewalFilter === '90') return c.daysLeft <= 90;
+        return true;
+      });
+
+      const totalMrr = INITIAL_AMC.reduce((sum, item) => sum + Math.round(item.value / 12), 0);
+      const hasOpenCritical = deficiencies.some((d) => d.severity === 'Critical' && d.status !== 'Closed');
+      const totalOutstanding = invoices.reduce((sum, inv) => sum + calcInvoiceTotal(inv).balance, 0);
+
+      const handleApproveReport = () => {
+        if (hasOpenCritical) {
+          alert('Cannot approve report while a Critical deficiency remains Open.');
+          return;
+        }
+        if (!inspectorSig || !clientSig) {
+          alert('Please capture both Inspector and Client Representative signatures before approval.');
+          return;
+        }
+        setReportStatus('Approved');
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          <header className="bg-navy text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+            <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-safetyOrange flex items-center justify-center font-bold text-white shadow">
+                  SF
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-base tracking-tight">{t.brand}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-orange-300 border border-slate-700">
+                      {org.cdGrade}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300">{t.tagline}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={orgId}
+                  onChange={(e) => setOrgId(e.target.value)}
+                  className="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700 focus:outline-none"
+                >
+                  {INITIAL_ORGS.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name} ({o.country})
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => setUnitSystem(isMetric ? 'imperial' : 'metric')}
+                  className="bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 font-medium"
+                >
+                  Units: {isMetric ? 'Metric (LPM / bar / m)' : 'Imperial (GPM / PSI / ft)'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
+                  className="bg-safetyOrange hover:bg-orange-600 text-white text-xs px-3 py-2 rounded-lg font-semibold"
+                >
+                  {t.rtlBtn}
+                </button>
+              </div>
+            </div>
+
+            <nav className="bg-slate-900 border-t border-slate-800 overflow-x-auto">
+              <div className="max-w-7xl mx-auto px-4 flex gap-1">
+                {[
+                  { id: 'dashboard', label: t.dashboard },
+                  { id: 'assets', label: t.assets },
+                  { id: 'inspections', label: t.inspections },
+                  { id: 'calculators', label: t.calculators },
+                  { id: 'billing', label: t.billing },
+                  { id: 'report', label: t.report },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition ${
+                      tab === item.id
+                        ? 'border-safetyOrange text-white bg-slate-800/60'
+                        : 'border-transparent text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </nav>
+          </header>
+
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+            <section className="grid grid-cols-2 md:grid-cols-5 gap-4 no-print">
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">{t.activeSites}</p>
+                <p className="text-2xl font-bold text-navy mt-1">14</p>
+                <p className="text-[11px] text-emerald-600 mt-1">100% GCC Mapped</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">{t.registeredAssets}</p>
+                <p className="text-2xl font-bold text-navy mt-1">{assets.length + 412}</p>
+                <p className="text-[11px] text-slate-500 mt-1">QR Tags Active</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">{t.openDeficiencies}</p>
+                <p className="text-2xl font-bold text-red-600 mt-1">{deficiencies.filter((d) => d.status !== 'Closed').length}</p>
+                <p className="text-[11px] text-red-600 mt-1">{hasOpenCritical ? 'Critical Action Req.' : 'No Critical Open'}</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <p className="text-xs text-slate-500">Outstanding Invoices</p>
+                <p className="text-2xl font-bold text-amber-600 mt-1">{org.currency} {totalOutstanding.toLocaleString()}</p>
+                <p className="text-[11px] text-amber-700 mt-1">VAT {org.vatRate}% Configured</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm col-span-2 md:col-span-1">
+                <p className="text-xs text-slate-500">{t.contractedMrr}</p>
+                <p className="text-2xl font-bold text-navy mt-1">{org.currency} {totalMrr.toLocaleString()}</p>
+                <p className="text-[11px] text-slate-500 mt-1">{INITIAL_AMC.filter((c) => c.daysLeft <= 90).length} Renewals Due</p>
+              </div>
+            </section>
+
+            {tab === 'dashboard' && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                      <h2 className="font-bold text-navy text-base">AMC Contract Renewal Radar</h2>
+                      <p className="text-xs text-slate-500">Track recurring maintenance renewals before expiry</p>
+                    </div>
+                    <div className="flex gap-1">
+                      {[
+                        { k: 'all', l: 'All' },
+                        { k: '30', l: '≤ 30d' },
+                        { k: '60', l: '≤ 60d' },
+                        { k: '90', l: '≤ 90d' },
+                      ].map((f) => (
+                        <button
+                          key={f.k}
+                          type="button"
+                          onClick={() => setRenewalFilter(f.k)}
+                          className={`px-2.5 py-1 rounded text-xs font-medium ${
+                            renewalFilter === f.k ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {f.l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-start">
+                      <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+                        <tr>
+                          <th className="py-2.5 px-3 text-start">Contract</th>
+                          <th className="py-2.5 px-3 text-start">Site</th>
+                          <th className="py-2.5 px-3 text-start">Annual Value</th>
+                          <th className="py-2.5 px-3 text-start">Expiry</th>
+                          <th className="py-2.5 px-3 text-start">Pipeline</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredAmc.map((c) => (
+                          <tr key={c.id} className="hover:bg-slate-50">
+                            <td className="py-3 px-3">
+                              <div className="font-semibold text-navy">{c.id}</div>
+                              <div className="text-xs text-slate-500">{c.client}</div>
+                            </td>
+                            <td className="py-3 px-3 text-xs">{c.site}</td>
+                            <td className="py-3 px-3 font-medium">{org.currency} {c.value.toLocaleString()}</td>
+                            <td className="py-3 px-3">
+                              <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
+                                c.daysLeft <= 20 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'
+                              }`}>
+                                {c.daysLeft} days left
+                              </span>
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+                                {c.stage}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h2 className="font-bold text-navy text-base">Deficiency & Rectification Queue</h2>
+                  {deficiencies.map((d) => (
+                    <div key={d.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-navy">{d.id} • {d.itemCode}</span>
+                        <span className={`text-[11px] px-2 py-0.5 rounded font-semibold ${
+                          d.severity === 'Critical' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {d.severity}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-700">{d.note}</p>
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[11px] text-slate-500">Status: <b>{d.status}</b></span>
+                        {d.status !== 'Closed' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeficiencies((prev) =>
+                                prev.map((x) => (x.id === d.id ? { ...x, status: 'Closed' } : x))
+                              )
+                            }
+                            className="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded hover:bg-emerald-700"
+                          >
+                            Verify & Close
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'assets' && (
+              <div className="space-y-6">
+                <form onSubmit={handleAddAsset} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Asset Tag *</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. FP-09"
+                      value={newAsset.tag}
+                      onChange={(e) => setNewAsset({ ...newAsset, tag: e.target.value })}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Site</label>
+                    <input
+                      type="text"
+                      value={newAsset.site}
+                      onChange={(e) => setNewAsset({ ...newAsset, site: e.target.value })}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                    <select
+                      value={newAsset.category}
+                      onChange={(e) => setNewAsset({ ...newAsset, category: e.target.value })}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    >
+                      <option>Electric Fire Pump</option>
+                      <option>Diesel Fire Pump</option>
+                      <option>Portable Fire Extinguisher</option>
+                      <option>Fire Alarm Control Panel</option>
+                      <option>Clean-Agent Suppression</option>
+                      <option>Smoke Extract Fan</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Zone / Location</label>
+                    <input
+                      type="text"
+                      value={newAsset.zone}
+                      onChange={(e) => setNewAsset({ ...newAsset, zone: e.target.value })}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Standard</label>
+                    <select
+                      value={newAsset.standard}
+                      onChange={(e) => setNewAsset({ ...newAsset, standard: e.target.value })}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                    >
+                      <option>NFPA 25</option>
+                      <option>NFPA 10</option>
+                      <option>NFPA 72</option>
+                      <option>NFPA 92</option>
+                      <option>NFPA 2001</option>
+                    </select>
+                  </div>
+                  <button type="submit" className="bg-safetyOrange hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg text-sm">
+                    + Register & QR
+                  </button>
+                </form>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {assets.map((a) => (
+                    <div key={a.id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-navy text-sm">{a.tag}</span>
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">{a.standard}</span>
+                        </div>
+                        <p className="text-xs font-medium text-slate-800">{a.category}</p>
+                        <p className="text-xs text-slate-500">{a.site} • {a.zone}</p>
+                        <p className="text-[11px] text-slate-500">Next Due: {a.nextDue}</p>
+                        <span className={`inline-block text-[11px] px-2 py-0.5 rounded font-semibold ${
+                          a.status === 'Operational' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                        }`}>
+                          {a.status}
+                        </span>
+                      </div>
+                      <div className="text-center shrink-0">
+                        <QRBox value={`https://shieldflow.gulf/qr/${org.id}/${a.id}`} />
+                        <span className="block text-[10px] text-slate-400 mt-1">{a.id}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'inspections' && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="font-bold text-navy text-base">Mobile Field Inspection Checklist ({org.country} / NFPA)</h2>
+                    <p className="text-xs text-slate-500">Marking any item "Fail" automatically logs a deficiency record.</p>
+                  </div>
+                  <span className="text-xs px-3 py-1 rounded-full bg-orange-100 text-orange-800 font-semibold">
+                    Status: {reportStatus}
+                  </span>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {CHECKLIST_ITEMS.map((item) => (
+                    <div key={item.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-bold text-safetyOrange">{item.code}</span>
+                        <p className="text-sm font-medium text-slate-800">{item.label}</p>
+                      </div>
+                      <div className="flex gap-2 shrink-0">
+                        {['Pass', 'Fail', 'N/A'].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => handleChecklistChange(item, opt)}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border ${
+                              responses[item.id] === opt
+                                ? opt === 'Fail'
+                                  ? 'bg-red-600 text-white border-red-600'
+                                  : 'bg-navy text-white border-navy'
+                                : 'bg-white text-slate-700 border-slate-300'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <SignatureCanvas label="Lead Mechanical Engineer Signature" onSave={setInspectorSig} />
+                  <SignatureCanvas label="Site / Facility Representative Signature" onSave={setClientSig} />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <p className="text-xs text-slate-500">
+                    {hasOpenCritical
+                      ? 'Approval blocked: Close Critical deficiencies first.'
+                      : 'Ready for engineering review and report generation.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleApproveReport}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm"
+                  >
+                    Approve & Lock Inspection Report
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {tab === 'calculators' && (
+              <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-5">
+                <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
+                  {[
+                    { id: 'pump', l: 'Fire Pump TDH (NFPA 20)' },
+                    { id: 'ext', l: 'Extinguisher Coverage (NFPA 10)' },
+                    { id: 'agent', l: 'Clean-Agent Estimator (NFPA 2001)' },
+                    { id: 'stair', l: 'Stairwell Pressurization (NFPA 92)' },
+                  ].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCalcTab(c.id)}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                        calcTab === c.id ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {c.l}
+                    </button>
+                  ))}
+                </div>
+
+                {calcTab === 'pump' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Design Flow ({isMetric ? 'LPM' : 'GPM'})
+                        </label>
+                        <input type="number" value={flowInput} onChange={(e) => setFlowInput(Number(e.target.value) || 0)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Static Lift ({isMetric ? 'm' : 'ft'})
+                        </label>
+                        <input type="number" value={staticHeadInput} onChange={(e) => setStaticHeadInput(Number(e.target.value) || 0)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Pipe Length ({isMetric ? 'm' : 'ft'})
+                        </label>
+                        <input type="number" value={pipeLenInput} onChange={(e) => setPipeLenInput(Number(e.target.value) || 0)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Pipe Inner Dia ({isMetric ? 'mm' : 'in'})
+                        </label>
+                        <input type="number" value={pipeDiaInput} onChange={(e) => setPipeDiaInput(Number(e.target.value) || 0)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Hazen-Williams C</label>
+                        <input type="number" value={cFactor} onChange={(e) => setCFactor(Number(e.target.value) || 120)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                      <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                        Preliminary Engineering Estimate — Requires Licensed Review
+                      </span>
+                      <p className="text-sm">Design Flow: <b>{displayFlow()}</b></p>
+                      <p className="text-sm">Straight Pipe Friction: <b>{displayLen(frictionM)}</b></p>
+                      <p className="text-sm">Fittings Allowance (15%): <b>{displayLen(fittingAllowanceM)}</b></p>
+                      <p className="text-lg font-bold text-navy pt-1">
+                        Total Dynamic Head: {displayLen(tdhM)} ({displayPressure()})
+                      </p>
+                      <p className="text-[11px] text-slate-500 pt-2">
+                        Calculated in canonical SI units via Hazen-Williams equation. Verify full hydraulic network & NFPA 20 curve before final selection.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {calcTab === 'ext' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Floor Area ({isMetric ? 'm²' : 'ft²'})
+                        </label>
+                        <input type="number" value={floorArea} onChange={(e) => setFloorArea(Number(e.target.value) || 0)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Occupancy Hazard</label>
+                        <select value={hazardClass} onChange={(e) => setHazardClass(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                          <option value="Light">Light Hazard</option>
+                          <option value="Ordinary">Ordinary Hazard</option>
+                          <option value="Extra">Extra Hazard</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                      <p className="text-xs font-bold text-amber-800">Preliminary Count Estimate (NFPA 10)</p>
+                      <p className="text-2xl font-bold text-navy">{estExtinguishers} Units Minimum</p>
+                      <p className="text-xs text-slate-600">
+                        Final placement must account for travel distance, obstructions, and local Civil Defense rules.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {calcTab === 'agent' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Net Protected Volume ({isMetric ? 'm³' : 'ft³'})
+                        </label>
+                        <input type="number" value={roomVol} onChange={(e) => setRoomVol(Number(e.target.value) || 0)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Clean Agent</label>
+                        <select value={agentType} onChange={(e) => setAgentType(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                          <option value="FK-5-1-12">FK-5-1-12</option>
+                          <option value="HFC-227ea">HFC-227ea</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                      <p className="text-xs font-bold text-amber-800">Preliminary Agent Mass Estimate (NFPA 2001)</p>
+                      <p className="text-2xl font-bold text-navy">{estAgentKg} kg</p>
+                      <p className="text-xs text-slate-600">
+                        Preliminary sizing only; verify enclosure integrity, altitude/temperature factors, and UL/FM manufacturer design manuals.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {calcTab === 'stair' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Stairwell Doors</label>
+                        <input type="number" value={doorCount} onChange={(e) => setDoorCount(Number(e.target.value) || 1)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Target Differential (Pa)</label>
+                        <input type="number" value={targetPa} onChange={(e) => setTargetPa(Number(e.target.value) || 25)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                      <p className="text-xs font-bold text-amber-800">Preliminary Supply Airflow (NFPA 92)</p>
+                      <p className="text-2xl font-bold text-navy">{estAirflowCfm.toLocaleString()} CFM</p>
+                      <p className="text-xs text-slate-600">
+                        Equivalent to {Math.round(estAirflowCfm * 1.699).toLocaleString()} m³/h. Verify door opening forces and pressure relief design.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === 'billing' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-5 no-print">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <h2 className="font-bold text-navy text-base">AMC Quotations & Invoices</h2>
+                      <p className="text-xs text-slate-500">
+                        Create AMC quotations, convert accepted quotes to VAT invoices, and track payments.
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setBillingSubTab('quotations')}
+                        className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                          billingSubTab === 'quotations' ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        Quotations ({quotations.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBillingSubTab('invoices')}
+                        className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${
+                          billingSubTab === 'invoices' ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        Invoices ({invoices.length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {billingSubTab === 'quotations' && (
+                    <div className="space-y-6">
+                      <form onSubmit={handleCreateQuotation} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">Client *</label>
+                          <input
+                            type="text"
+                            value={newQuote.client}
+                            onChange={(e) => setNewQuote({ ...newQuote, client: e.target.value })}
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">Site</label>
+                          <input
+                            type="text"
+                            value={newQuote.site}
+                            onChange={(e) => setNewQuote({ ...newQuote, site: e.target.value })}
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">Scope Type</label>
+                          <select
+                            value={newQuote.type}
+                            onChange={(e) => setNewQuote({ ...newQuote, type: e.target.value })}
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                          >
+                            <option>AMC Quarterly Inspection & Maintenance</option>
+                            <option>AMC Annual Civil Defense Contract</option>
+                            <option>Deficiency Rectification Scope</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">Subtotal ({org.currency})</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={newQuote.subtotal}
+                            onChange={(e) => setNewQuote({ ...newQuote, subtotal: Number(e.target.value) || 0 })}
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">Discount ({org.currency})</label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={newQuote.discount}
+                            onChange={(e) => setNewQuote({ ...newQuote, discount: Number(e.target.value) || 0 })}
+                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          className="bg-safetyOrange hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg text-sm"
+                        >
+                          + Create Quote
+                        </button>
+                      </form>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-start">
+                          <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+                            <tr>
+                              <th className="py-2.5 px-3 text-start">Quote #</th>
+                              <th className="py-2.5 px-3 text-start">Client & Site</th>
+                              <th className="py-2.5 px-3 text-start">Net + VAT ({org.vatRate}%)</th>
+                              <th className="py-2.5 px-3 text-start">Status</th>
+                              <th className="py-2.5 px-3 text-end">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {quotations.map((q) => {
+                              const { total } = calcQuoteTotal(q);
+                              return (
+                                <tr key={q.id} className="hover:bg-slate-50">
+                                  <td className="py-3 px-3 font-semibold text-navy">{q.id}</td>
+                                  <td className="py-3 px-3">
+                                    <div className="font-medium text-slate-800">{q.client}</div>
+                                    <div className="text-xs text-slate-500">{q.site} • {q.type}</div>
+                                  </td>
+                                  <td className="py-3 px-3 font-semibold">
+                                    {org.currency} {total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="py-3 px-3">
+                                    <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                                      q.status === 'Accepted'
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : q.status === 'Sent'
+                                        ? 'bg-blue-100 text-blue-700'
+                                        : 'bg-slate-100 text-slate-700'
+                                    }`}>
+                                      {q.status}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-3 text-end space-x-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedDocForPrint({ kind: 'Quotation', data: q })}
+                                      className="text-xs px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100"
+                                    >
+                                      Preview
+                                    </button>
+                                    {q.status !== 'Accepted' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleConvertToInvoice(q)}
+                                        className="text-xs px-2.5 py-1 rounded bg-navy text-white hover:bg-slate-800"
+                                      >
+                                        Convert to Invoice
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {billingSubTab === 'invoices' && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-start">
+                        <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+                          <tr>
+                            <th className="py-2.5 px-3 text-start">Invoice #</th>
+                            <th className="py-2.5 px-3 text-start">Client & Ref</th>
+                            <th className="py-2.5 px-3 text-start">Total (incl. VAT)</th>
+                            <th className="py-2.5 px-3 text-start">Balance Due</th>
+                            <th className="py-2.5 px-3 text-start">Status</th>
+                            <th className="py-2.5 px-3 text-end">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {invoices.map((inv) => {
+                            const { total, balance } = calcInvoiceTotal(inv);
+                            return (
+                              <tr key={inv.id} className="hover:bg-slate-50">
+                                <td className="py-3 px-3 font-semibold text-navy">{inv.id}</td>
+                                <td className="py-3 px-3">
+                                  <div className="font-medium text-slate-800">{inv.client}</div>
+                                  <div className="text-xs text-slate-500">{inv.site} • Ref: {inv.refQuotation} • Due: {inv.dueDate}</div>
+                                </td>
+                                <td className="py-3 px-3 font-semibold">
+                                  {org.currency} {total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </td>
+                                <td className="py-3 px-3 font-semibold text-red-600">
+                                  {org.currency} {balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </td>
+                                <td className="py-3 px-3">
+                                  <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                                    inv.status === 'Paid'
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : inv.status === 'Overdue'
+                                      ? 'bg-red-100 text-red-700'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}>
+                                    {inv.status}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-3 text-end space-x-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedDocForPrint({ kind: 'Invoice', data: inv })}
+                                    className="text-xs px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100"
+                                  >
+                                    Preview
+                                  </button>
+                                  {inv.status !== 'Paid' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMarkInvoicePaid(inv.id)}
+                                      className="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700"
+                                    >
+                                      Record Full Payment
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {selectedDocForPrint && (
+                  <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                      <div>
+                        <span className="text-xs font-bold uppercase text-safetyOrange">
+                          {selectedDocForPrint.kind} Document
+                        </span>
+                        <h3 className="text-lg font-bold text-navy mt-1">
+                          {selectedDocForPrint.data.id} — {selectedDocForPrint.data.client}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {org.name} • License: {org.tradeLicense} • Site: {selectedDocForPrint.data.site}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="bg-navy hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg no-print"
+                      >
+                        {t.exportPdf}
+                      </button>
+                    </div>
+
+                    {selectedDocForPrint.kind === 'Quotation' ? (
+                      <div className="text-sm space-y-1.5">
+                        <p>Scope: <b>{selectedDocForPrint.data.type}</b></p>
+                        <p>Subtotal: <b>{org.currency} {Number(selectedDocForPrint.data.subtotal).toFixed(2)}</b></p>
+                        <p>Discount: <b>-{org.currency} {Number(selectedDocForPrint.data.discount || 0).toFixed(2)}</b></p>
+                        <p>VAT ({org.vatRate}%): <b>{org.currency} {calcQuoteTotal(selectedDocForPrint.data).vat.toFixed(2)}</b></p>
+                        <p className="text-base font-bold text-navy pt-1">
+                          Total Payable: {org.currency} {calcQuoteTotal(selectedDocForPrint.data).total.toFixed(2)}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="text-sm space-y-1.5">
+                        <p>Reference: <b>{selectedDocForPrint.data.refQuotation}</b> • Due Date: <b>{selectedDocForPrint.data.dueDate}</b></p>
+                        <p>Subtotal: <b>{org.currency} {Number(selectedDocForPrint.data.subtotal).toFixed(2)}</b></p>
+                        <p>VAT ({selectedDocForPrint.data.vatPercent}%): <b>{org.currency} {calcInvoiceTotal(selectedDocForPrint.data).vat.toFixed(2)}</b></p>
+                        <p>Total: <b>{org.currency} {calcInvoiceTotal(selectedDocForPrint.data).total.toFixed(2)}</b></p>
+                        <p className="text-base font-bold text-navy pt-1">
+                          Balance Due: {org.currency} {calcInvoiceTotal(selectedDocForPrint.data).balance.toFixed(2)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === 'report' && (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                  <div>
+                    <span className="text-xs font-bold uppercase text-safetyOrange">Contractor Inspection & Compliance Report</span>
+                    <h2 className="text-xl font-bold text-navy mt-1">{org.name}</h2>
+                    <p className="text-xs text-slate-600">
+                      License: {org.tradeLicense} • {org.cdGrade} • {org.city}, {org.country}
+                    </p>
+                  </div>
+                  <div className="text-end">
+                    <span className={`inline-block text-xs font-bold px-3 py-1 rounded-full ${
+                      reportStatus === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {reportStatus.toUpperCase()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="mt-2 block ms-auto bg-navy hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg no-print"
+                    >
+                      {t.exportPdf}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-slate-100 text-sm">
+                  {CHECKLIST_ITEMS.map((item) => (
+                    <div key={item.id} className="py-2.5 flex items-center justify-between">
+                      <span><b>{item.code}:</b> {item.label}</span>
+                      <span className="font-semibold">{responses[item.id] || 'Pending'}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200">
+                  <div className="p-3 rounded-lg bg-slate-50">
+                    <p className="text-xs font-semibold text-slate-600 mb-1">Engineer Signature</p>
+                    {inspectorSig ? <img src={inspectorSig} alt="Engineer Signature" className="h-16 object-contain" /> : <p className="text-xs text-slate-400">Not signed yet</p>}
+                  </div>
+                  <div className="p-3 rounded-lg bg-slate-50">
+                    <p className="text-xs font-semibold text-slate-600 mb-1">Client Representative Signature</p>
+                    {clientSig ? <img src={clientSig} alt="Client Signature" className="h-16 object-contain" /> : <p className="text-xs text-slate-400">Not signed yet</p>}
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-500 border-t border-slate-100 pt-3">
+                  Note: Contractor compliance report generated by ShieldFlow Gulf. Not an official government-issued certificate.
+                </p>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
